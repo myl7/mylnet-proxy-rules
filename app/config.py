@@ -1,6 +1,6 @@
 """Settings, all read from the environment.
 
-Defaults describe the deployed layout on ``sg``: the two Ansible repositories are
+Defaults describe the deployed layout on ``sg1``: the two Ansible repositories are
 bind mounted at the same paths inside and outside the container, so the relative
 ``playbooks/secrets`` symlink keeps resolving.
 """
@@ -33,6 +33,7 @@ class Settings:
     playbook: str
     tags: str
     limit: str
+    git_pull: bool
     git_commit: bool
     git_push: bool
     git_author_name: str
@@ -94,7 +95,8 @@ def load_settings() -> Settings:
         backup_dir=_env_path("MYLNET_BACKUP_DIR", Path("/var/lib/mylnet-proxy-rules/backups")),
         playbook=_env("MYLNET_PLAYBOOK", "playbooks/proxy.yaml"),
         tags=_env("MYLNET_TAGS", "proxy-sub"),
-        limit=_env("MYLNET_LIMIT", "sg"),
+        limit=_env("MYLNET_LIMIT", "sg1"),
+        git_pull=_env_bool("MYLNET_GIT_PULL", True),
         git_commit=_env_bool("MYLNET_GIT_COMMIT", True),
         git_push=_env_bool("MYLNET_GIT_PUSH", True),
         git_author_name=_env("MYLNET_GIT_AUTHOR_NAME", "mylnet-proxy-rules"),

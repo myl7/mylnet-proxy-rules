@@ -1,7 +1,7 @@
 """HTTP API and static frontend for editing the mihomo extend rules.
 
 There is no authentication here on purpose. The app listens on loopback and nginx
-in front of it does the auth, matching how the other services on ``sg`` are set up.
+in front of it does the auth, matching how the other services on ``sg1`` are set up.
 """
 
 from __future__ import annotations

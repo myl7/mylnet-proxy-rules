@@ -154,6 +154,10 @@ class ApplyRunner:
     def _run(self, job: Job, rules: list[Rule], dry_run: bool) -> None:
         settings = self._settings
         text = dump(rules)
+        problem = self._sync(job)
+        if problem:
+            _finish(job, "failed", problem)
+            return
         previous = settings.rules_file.read_text(encoding="utf-8")
 
         if text == previous and not dry_run:
@@ -194,6 +198,27 @@ class ApplyRunner:
             return
 
         _finish(job, "succeeded", None)
+
+    def _sync(self, job: Job) -> str | None:
+        """Fast-forward both checkouts before touching anything.
+
+        Nothing else updates them on the host, so without this the playbook runs on
+        whatever commit the checkout last saw and republishes an old subscription.
+        The rule file lives in the secrets checkout: if the pull changed it, the edit
+        was made against stale rules and applying it would drop the newer ones.
+        """
+        settings = self._settings
+        if not settings.git_pull:
+            return None
+
+        before = settings.rules_file.read_text(encoding="utf-8")
+        for repo in (settings.ansible_dir, settings.secrets_dir):
+            job.append(f"fast-forwarding {repo}")
+            if self._stream(job, ["git", "-C", str(repo), "pull", "--ff-only"], repo) != 0:
+                return f"could not fast-forward {repo} from its remote, the rules were not changed"
+        if settings.rules_file.read_text(encoding="utf-8") != before:
+            return "the rule file changed in the remote, reload the page and apply again"
+        return None
 
     def _write_backup(self, job: Job, text: str) -> Path:
         settings = self._settings
